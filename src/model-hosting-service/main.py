@@ -36,6 +36,23 @@ def download_image(url, save_path):
     print(f"Downloaded image to {save_path}")
 
 
+def get_scans():
+    """
+    Returns the request's scans, each a dict with at least "scan_id" and "scan_url".
+    A request can have several scans (e.g. every scan of a specimen), listed in the scan manifest at SCAN_MANIFEST_URL.
+    Without a manifest (e.g. when testing locally), falls back to the legacy SCAN_ID and SCAN_URL, which describe one scan.
+    """
+    manifest_url = os.environ.get("SCAN_MANIFEST_URL")
+    if manifest_url:
+        response = requests.get(manifest_url, timeout=60)
+        response.raise_for_status()
+        return response.json()["scans"]
+    for env in ["SCAN_ID", "SCAN_URL"]:
+        if not os.environ.get(env):
+            raise ValueError(f"Missing environment variable: {env} (or SCAN_MANIFEST_URL)")
+    return [{"scan_id": os.environ["SCAN_ID"], "scan_url": os.environ["SCAN_URL"]}]
+
+
 def generate_fake_geojson(width, height):
     """
     Generates a fake GeoJSON with 4 boxes in a 2x2 grid.
@@ -139,17 +156,19 @@ def post_debug_files():
 def main():
     # gpu_test()
 
-    required_envs = ["SCAN_URL", "HOST", "TASK_ID", "SCAN_ID"]
+    required_envs = ["HOST", "TASK_ID"]
     for env in required_envs:
         if not os.environ.get(env):
             raise ValueError(f"Missing environment variable: {env}")
-    image_path = "/tmp/downloaded_image.svs"
-    download_image(os.environ["SCAN_URL"], image_path)
-    print("Prod mode: Processing downloaded image")
 
-    # Process image
-    print(f"Processing image: {image_path}")
-    workflow_results = process_image(image_path)
+    # Download and process each of the request's scans
+    scan_results = []
+    for scan in get_scans():
+        image_path = f"/tmp/scan_{scan['scan_id']}.svs"
+        download_image(scan["scan_url"], image_path)
+        print(f"Processing scan {scan['scan_id']}: {image_path}")
+        workflow_results = process_image(image_path)
+        scan_results.append({"scanId": scan["scan_id"], "workflow": workflow_results})
 
     print("Image processing complete. Posting to techcyte...")
     HOST = os.environ["HOST"]
@@ -163,12 +182,8 @@ def main():
         api_key_id=API_KEY_ID,
         api_key_secret=API_KEY_SECRET,
     )
+    full_json = {"caseResults": {}, "scanResults": scan_results}
     try:
-        scan_id = os.environ["SCAN_ID"]
-        full_json = {
-            "caseResults": {},
-            "scanResults": [{"scanId": scan_id, "workflow": workflow_results}],
-        }
         response = client.post_results(os.environ["TASK_ID"], full_json)
         print(f"Success: {response.status_code}")
     except requests.RequestException as e:
