@@ -85,7 +85,7 @@ Local testing
    ```
 
 ### 2. Customize Your Code
-   - Edit `main.py`, replacing the `process_image()` function with your classifier logic. `main()` calls it once per scan of the request.
+   - Edit `main.py`, replacing the `process_image()` function with your classifier logic.
    - Ensure the output matches the required schema (see below).
    - Add dependencies to `Dockerfile` if needed (e.g., `RUN pip3 install <package>`).
 
@@ -107,7 +107,7 @@ Local testing
        my-docker-image:latest
      ```
    - If running on production `HOST="app.techcyte.com"`, CI `HOST="ci.techcyte.com"`
-   - See [Creating a debug request](./guides/creating-a-debug-request/index.md) to obtain `TASK_ID`, `SCAN_ID` and `SCAN_URL` values. Locally, the template uses these legacy single-scan variables when `SCAN_MANIFEST_URL` isn't set; to test several scans, pass `SCAN_MANIFEST_URL` with a URL to your own manifest instead
+   - See [Creating a debug request](./guides/creating-a-debug-request/index.md) to obtain `TASK_ID`, `SCAN_ID` and `SCAN_URL` values
    - See [Creating an API key](./guides/creating-an-api-key/index.md) to obtain the api key id and secret
    - Downloads the image, processes it, and posts results to Techcyte. Prints results if posting fails.
 
