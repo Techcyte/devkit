@@ -66,7 +66,7 @@ Things worth knowing before you post results:
 
 **Bounding boxes come from `bbox` or a `Polygon` geometry.** For each feature in the top-level `geojson`, the stored bounding box is taken from a 4-element `bbox` if present, otherwise computed from the geometry if it is a `Polygon`. Other geometry types — including `MultiPoint` and `GeometryCollection` — get a zero bounding box unless you supply an explicit `bbox`. Supply one for heatmap contours and point sets.
 
-**Responses.** `POST /external/results/{task_id}` returns `201 Created` with a null body. `PATCH /external/case/{task_id}` returns `204 No Content`.
+**Responses.** `POST /external/results/{task_id}` returns `201 Created` with a null body. `PATCH /external/specimen_triage/{task_id}` returns `204 No Content`.
 
 ______________________________________________________________________
 
@@ -808,75 +808,21 @@ The following example uses the `geojson` key to upload objects onto the scan.
 
 ______________________________________________________________________
 
-## Reading Case Evaluations
+## Setting Specimen Triage
 
-After results have been posted for a task, you can retrieve all evaluations associated with the task's case using the `GET /external/case_evaluations/{task_id}` endpoint.
+You can set the triage of the specimen a task was created for using `PATCH /external/specimen_triage/{task_id}`.
+Triage is shown per specimen on the case worklist, and users can filter cases by it.
 
-This requires a task token with read permission on all scan evaluations in the case.
+The values go to:
 
-Note that this returns **every** evaluation on the case associated with the given task ID, not only the ones your task posted.
-That includes evaluations from other tasks and algorithms as well as human evaluations, so filter on `task_id` if you only want your own.
+- the specimen the task was created for, when a case policy created it for a specimen (its launch payload includes `specimen_id` and `specimen_name`, and a Model Hosting Service container gets them as the `SPECIMEN_ID` and `SPECIMEN_NAME` [environment variables](../../model-hosting-service.md#environment-variables)), or
+- otherwise, every specimen that the task's scans' slides belong to. If none of its scans is on a slide with a specimen, the values are not stored.
 
-### Request
-
-```
-GET /api/v3/external/case_evaluations/{task_id}
-Authorization: Bearer <task_token>
-```
-
-### Response
-
-Returns an array of evaluation objects. Each evaluation includes the `details` blob that was stored when results were posted, built from the `results` object of the matching `ScanResult`:
-
-| Key in `details` | Source |
-| --- | --- |
-| report | The scan's `results` object, minus `external_url` |
-| external_url | The scan's `results.external_url`, if it was a string |
-| caseReport | The request's `caseResults` object, if one was sent |
-
-The `workflow` object is **not** part of `details`.
-Workflow reports are stored separately from the evaluation, so they do not come back on this endpoint — use it for the high level `results` you posted, not for retrieving a workflow report.
-
-```json
-[
-  {
-    "id": 1,
-    "sample_id": 42,
-    "case_id": 7,
-    "task_id": 174590,
-    "details": {
-      "report": {
-        "triage_score": 0.75,
-        "summary": "this is my summary"
-      },
-      "external_url": "https://fake.my-app.com/results/for/this/scan"
-    }
-  },
-  {
-    "id": 2,
-    "sample_id": 43,
-    "case_id": 7,
-    "task_id": 174590,
-    "details": {
-      "report": {
-        "triage_score": 0.25
-      }
-    }
-  }
-]
-```
-
-______________________________________________________________________
-
-## Updating a Case
-
-You can update fields on the case associated with a task using `PATCH /external/case/{task_id}`.
+Setting triage again replaces the previous values.
 
 This requires a task token with write permission on the task's case.
 
 ### Request Body
-
-Currently supported fields include:
 
 | Key | Description | Type |
 | --- | --- | --- |
@@ -885,11 +831,12 @@ Currently supported fields include:
 
 Fields that are omitted are left unchanged, so sending `{}` is accepted and does nothing.
 Neither field is validated beyond its type — `triage_score` is stored as given.
+Reuse the same category labels across results, since users filter on them.
 
 ### Request
 
 ```
-PATCH /api/v3/external/case/{task_id}
+PATCH /api/v3/external/specimen_triage/{task_id}
 Authorization: Bearer <task_token>
 Content-Type: application/json
 
