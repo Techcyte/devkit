@@ -7,7 +7,8 @@ We provide template files below that can be built upon and [deployed to the Tech
 Code Features:
 
 - **Modularity**: Implement your image processing logic in `main.py`’s `process_image()` function.
-- **Test locally**: Download an image from `SCAN_URL`, process it, and post results to Techcyte using provided environment variables.
+- **Multiple scans**: Reads the request's scans from the [scan manifest](#scan-manifest), processes each, and posts one result per scan.
+- **Test locally**: Without a manifest, downloads one image from `SCAN_URL`, processes it, and posts results to Techcyte using provided environment variables.
 - **GPU Support**: Uses NVIDIA CUDA with a simple GPU test via PyTorch.
 - **Image Handling**: Supports DICOM/SVS/TIFF via `pydicom`, `openslide-python`
 
@@ -84,7 +85,7 @@ Local testing
    ```
 
 ### 2. Customize Your Code
-   - Edit `main.py`, replacing the `process_image()` function with your classifier logic.
+   - Edit `main.py`, replacing the `process_image()` function with your classifier logic. `main()` calls it once per scan of the request.
    - Ensure the output matches the required schema (see below).
    - Add dependencies to `Dockerfile` if needed (e.g., `RUN pip3 install <package>`).
 
@@ -106,7 +107,7 @@ Local testing
        my-docker-image:latest
      ```
    - If running on production `HOST="app.techcyte.com"`, CI `HOST="ci.techcyte.com"`
-   - See [Creating a debug request](./guides/creating-a-debug-request/index.md) to obtain `TASK_ID`, `SCAN_ID` and `SCAN_URL` values
+   - See [Creating a debug request](./guides/creating-a-debug-request/index.md) to obtain `TASK_ID`, `SCAN_ID` and `SCAN_URL` values. Locally, the template uses these legacy single-scan variables when `SCAN_MANIFEST_URL` isn't set; to test several scans, pass `SCAN_MANIFEST_URL` with a URL to your own manifest instead
    - See [Creating an API key](./guides/creating-an-api-key/index.md) to obtain the api key id and secret
    - Downloads the image, processes it, and posts results to Techcyte. Prints results if posting fails.
 
@@ -124,7 +125,7 @@ Local testing
 CUDA is available! Using GPU: Tesla T4
 Matrix multiplication (1000x1000) completed in 0.0246 seconds
 Result sample: 21.861495971679688
-Processing image: /input/image.svs
+Processing scan 456: /tmp/scan_456.svs
 Generated 4 fake annotations
 Visualization saved to /output/result.png
 Results JSON: {"caseResults": {"mitosisCount": 4}, "scanResults": [{"scanId": "test_scan", "geojson": {...}}]}
