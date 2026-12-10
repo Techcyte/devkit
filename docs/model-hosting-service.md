@@ -76,6 +76,15 @@ Local testing
 | `scans[].scan_url_zip` | Presigned URL for a `.zip` of every file of the scan (DICOM only), otherwise `null` |
 | `scans[].stain` | The scan's stain: `value` as recorded on its slide or scan, plus `stain_code` and `label` when it matches one of the company's stains. `null` if none is recorded |
 
+## Network access
+
+Containers run without internet access. A container can reach only:
+
+- The URLs it is given: its scans and scan manifest, and `DEBUG_FILE_UPLOAD_URL`.
+- The Techcyte API at `https://api.<HOST>`, over a private connection. Post results and call the other `/external` endpoints as usual, authorized by `JWT_TOKEN`.
+
+Anything else, such as package indexes, model hubs, license servers or telemetry, is unreachable. Bake model weights and dependencies into the image, so the container downloads nothing else when it starts.
+
 ## Step-by-step instructions
 
 ### 1. Clone the Repository:
